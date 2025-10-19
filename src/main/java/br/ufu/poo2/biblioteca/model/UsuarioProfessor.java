@@ -6,5 +6,12 @@ import jakarta.persistence.Entity;
 @Entity
 @DiscriminatorValue("Professor")
 public class UsuarioProfessor extends Usuario {
-    // campos e métodos específicos de professor
+
+    public UsuarioProfessor() {
+        super();
+    }
+
+    public UsuarioProfessor(String nome, String email, String senha) {
+        super(nome, email, senha, TipoUsuario.Professor);
+    }
 }

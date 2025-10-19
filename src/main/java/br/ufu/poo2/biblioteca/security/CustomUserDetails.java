@@ -27,6 +27,11 @@ public class CustomUserDetails implements UserDetails {
         return usuario.getEmail();
     }
 
+    // Expose display name (nome) for templates: sec:authentication="principal.nome"
+    public String getNome() {
+        return usuario.getNome();
+    }
+
     @Override
     public boolean isAccountNonExpired() {
         return true;

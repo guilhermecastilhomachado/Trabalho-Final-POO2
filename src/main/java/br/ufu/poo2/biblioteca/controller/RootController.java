@@ -11,9 +11,9 @@ import org.springframework.ui.Model;
 public class RootController {
 
     @GetMapping
-    public String redirectLivros(Model model) {
+    public String redirectHome(Model model) {
 
-        return "redirect:/livros";
+        return "redirect:/home";
     }
 
 }

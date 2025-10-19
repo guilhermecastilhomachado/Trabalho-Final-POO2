@@ -2,7 +2,7 @@ package br.ufu.poo2.biblioteca.controller;
 
 import java.util.List;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -56,27 +56,31 @@ public class EmprestimoController {
     @GetMapping
     public String listarEmprestimos(Model model) {
         UserDetails userDetails = (UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        String username = userDetails.getUsername(); // get the username of the logged-in user
-
+        String username = userDetails.getUsername();
         Usuario usuario = usuarioService.findByEmail(username);
 
         List<Emprestimo> emprestimos;
         if (usuario.getTipoUsuario().equals(TipoUsuario.Administrador)) {
             emprestimos = emprestimoService.listarEmprestimos();
+            // Para admin, não mostrar formulário de adicionar empréstimo
+            model.addAttribute("isAdmin", true);
         } else {
             emprestimos = emprestimoService.listarEmprestimosPorUsuario(usuario.getId());
+            model.addAttribute("isAdmin", false);
         }
 
         model.addAttribute("emprestimos", emprestimos);
-        Emprestimo emprestimo = new EmprestimoEstudante(); // Classe base abstrata não pode ser instanciada, então
-                                                           // instanciamos uma classe filha, não faz diferença pois a
-                                                           // intancia não possui valores
-        emprestimo.setUsuario(fabricanteEstudante.criarUsuario(null, null, null));
-        Livro livro = new Livro();
-        emprestimo.setLivro(livro);
-        model.addAttribute("emprestimo", emprestimo); // This line adds an empty Emprestimo object to the
-                                                      // model
-        model.addAttribute("isEdit", false);
+        model.addAttribute("usuario", usuario);
+
+        // Só adicionar formulário se não for admin
+        if (!usuario.getTipoUsuario().equals(TipoUsuario.Administrador)) {
+            Emprestimo emprestimo = new EmprestimoEstudante();
+            emprestimo.setUsuario(fabricanteEstudante.criarUsuario(null, null, null));
+            Livro livro = new Livro();
+            emprestimo.setLivro(livro);
+            model.addAttribute("emprestimo", emprestimo);
+            model.addAttribute("isEdit", false);
+        }
 
         return "emprestimos";
     }
@@ -88,14 +92,14 @@ public class EmprestimoController {
         model.addAttribute("emprestimos", emprestimos);
         model.addAttribute("emprestimo", emprestimo);
         model.addAttribute("isEdit", true);
-        return "emprestimos"; // The name of the Thymeleaf template for editing a Livro
+        return "emprestimos";
     }
 
     @GetMapping("/delete/{id}")
     public String deletarEmprestimo(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         Emprestimo emprestimo = emprestimoService.findById(id);
         emprestimoService.deleteEmprestimo(emprestimo);
-        redirectAttributes.addFlashAttribute("message", "Emprestimo deletado com sucesso!");
+        redirectAttributes.addFlashAttribute("message", "Empréstimo deletado com sucesso!");
         return "redirect:/emprestimos";
     }
 
@@ -115,17 +119,14 @@ public class EmprestimoController {
                 } else if (role.equals("ROLE_Professor")) {
                     tipoEmprestimo = "Professor";
                 }
-                // If the user is an administrator, tipoEmprestimo remains as received from the
-                // form
             }
         }
 
         if (result.hasErrors()) {
-            // Handle errors here. For simplicity, we'll just return to the form page.
             return "emprestimos";
         }
-        Emprestimo emprestimo;
 
+        Emprestimo emprestimo;
         switch (tipoEmprestimo) {
             case "Estudante":
                 emprestimo = new EmprestimoEstudante();
@@ -134,22 +135,20 @@ public class EmprestimoController {
                 emprestimo = new EmprestimoProfessor();
                 break;
             default:
-                throw new IllegalArgumentException("Tipo de emprestimo inválido");
+                throw new IllegalArgumentException("Tipo de empréstimo inválido");
         }
+
         emprestimo.setId(form.getId());
         Usuario usuario = usuarioService.findById(form.getUsuarioId());
         emprestimo.setUsuario(usuario);
-
         Livro livro = livroService.findById(form.getLivroId());
         emprestimo.setLivro(livro);
-
         emprestimo.setDataEmprestimo(form.getDataEmprestimo());
         emprestimo.setDataDevolucao(form.getDataDevolucao());
-
         emprestimoService.saveEmprestimo(emprestimo);
 
-        String successMessage = emprestimo.getId() == null ? "Emprestimo adicionado com sucesso!"
-                : "Emprestimo atualizado com sucesso!";
+        String successMessage = emprestimo.getId() == null ? "Empréstimo adicionado com sucesso!"
+                : "Empréstimo atualizado com sucesso!";
         redirectAttributes.addFlashAttribute("message", successMessage);
         return "redirect:/emprestimos";
     }
@@ -157,7 +156,26 @@ public class EmprestimoController {
     @GetMapping("/emprestar/livro/{id}")
     public String emprestarLivro(@PathVariable Long id, RedirectAttributes redirectAttributes,
             Authentication authentication) {
+
         Livro livro = livroService.findById(id);
+        Usuario usuarioAtual = usuarioService.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName());
+
+        // ✅ VALIDAÇÃO ANTI-DUPLICAÇÃO: Verificar se usuário já possui este livro
+        if (emprestimoService.usuarioJaPossuiLivro(usuarioAtual, livro.getId())) {
+            redirectAttributes.addFlashAttribute("error",
+                "⚠️ ATENÇÃO: Você já possui este livro emprestado! " +
+                "📚 É necessário devolvê-lo antes de fazer um novo empréstimo do mesmo título. " +
+                "🔄 Consulte seus empréstimos ativos na página 'Meus Empréstimos'.");
+            return "redirect:/livros";
+        }
+
+        // Verificar se há livros disponíveis
+        if (livro.getQuantidadeDisponivel() <= 0) {
+            redirectAttributes.addFlashAttribute("error",
+                "📚 Este livro não está disponível no momento. " +
+                "⏰ Tente novamente mais tarde ou consulte outros títulos.");
+            return "redirect:/livros";
+        }
 
         String tipoEmprestimo = null;
         if (authentication != null) {
@@ -168,14 +186,16 @@ public class EmprestimoController {
                 } else if (role.equals("ROLE_Professor")) {
                     tipoEmprestimo = "Professor";
                 } else if (role.equals("ROLE_Administrador")) {
-                    tipoEmprestimo = "Professor"; // administradores emprestam como professores
+                    tipoEmprestimo = "Professor"; // Admin empresta como professor
                 }
             }
         }
+
         if (tipoEmprestimo == null) {
-            redirectAttributes.addFlashAttribute("message", "Você não tem permissão para emprestar livros!");
+            redirectAttributes.addFlashAttribute("error", "❌ Você não tem permissão para emprestar livros!");
             return "redirect:/livros";
         }
+
         Emprestimo emprestimo;
         switch (tipoEmprestimo) {
             case "Estudante":
@@ -185,37 +205,39 @@ public class EmprestimoController {
                 emprestimo = new EmprestimoProfessor();
                 break;
             default:
-                throw new IllegalArgumentException("Tipo de emprestimo inválido");
+                throw new IllegalArgumentException("Tipo de empréstimo inválido");
         }
 
-        emprestimo.setUsuario(
-                usuarioService.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName()));
+        emprestimo.setUsuario(usuarioAtual);
         emprestimo.setLivro(livro);
         emprestimo.defineDatas();
+
         try {
             emprestimo.rotinaEmprestimo();
+            livroService.saveLivro(livro);
+            emprestimoService.saveEmprestimo(emprestimo);
+
+            redirectAttributes.addFlashAttribute("message",
+                "✅ Livro emprestado com sucesso! " +
+                "📚 Título: " + livro.getTitulo() + " | " +
+                "📅 Devolução até: " + java.text.DateFormat.getDateInstance().format(emprestimo.getDataDevolucao()) + " | " +
+                "📋 Consulte o calendário para acompanhar prazos.");
+
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("message", e.getMessage());
+            redirectAttributes.addFlashAttribute("error", "❌ Erro ao processar empréstimo: " + e.getMessage());
             return "redirect:/livros";
         }
-        livroService.saveLivro(livro);
-        emprestimoService.saveEmprestimo(emprestimo);
-
-        redirectAttributes.addFlashAttribute("message", "Livro emprestado com sucesso!");
 
         return "redirect:/emprestimos";
     }
 
     @GetMapping("/devolver/{id}")
     public String devolverLivro(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-
         Emprestimo emprestimo = emprestimoService.findById(id);
-
         CalculaPagamentoDecorator calculaPagamento = emprestimo;
 
         emprestimo.rotinaDevolucao();
         Livro livro = emprestimo.getLivro();
-
         livroService.saveLivro(livro);
         emprestimoService.deleteEmprestimo(emprestimo);
 
@@ -230,16 +252,17 @@ public class EmprestimoController {
             multa.setLivro(emprestimo.getLivro());
             multa.setDataEmprestimo(emprestimo.getDataEmprestimo());
             multa.setDataDevolucao(emprestimo.getDataDevolucao());
-
             multaService.saveMulta(multa);
 
+            redirectAttributes.addFlashAttribute("warning",
+                "📚 Livro devolvido! ⚠️ Multa gerada de R$ " +
+                String.format("%.2f", calculaPagamento.calcularPagamento()) +
+                " por " + dias_atraso + " dia(s) de atraso.");
+        } else {
             redirectAttributes.addFlashAttribute("message",
-                    "Livro devolvido, multa gerada no valor de: R$ " + calculaPagamento.calcularPagamento()
-                            + " por atraso na devolução!");
-            return "redirect:/multas";
+                "✅ Livro devolvido com sucesso! " +
+                "✨ Nenhuma multa aplicada. Obrigado por devolver no prazo!");
         }
-
-        redirectAttributes.addFlashAttribute("message", "Livro devolvido com sucesso!");
 
         return "redirect:/emprestimos";
     }

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informações de Empréstimo - Sistema de Biblioteca UFU</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav th:replace="~{fragments :: navbar}"></nav>
+
+    <div class="container mt-3">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            Informações de Empréstimo
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Informações do Livro -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="text-primary">📖 Livro</h5>
+                                <div class="bg-light p-3 rounded">
+                                    <h6 th:text="${livro.titulo}">Título do Livro</h6>
+                                    <p class="mb-1"><strong>Autor:</strong> <span th:text="${livro.autor}">Nome do Autor</span></p>
+                                    <p class="mb-1"><strong>ISBN:</strong> <span th:text="${livro.isbn}">978-0000000000</span></p>
+                                    <p class="mb-0"><strong>Editora:</strong> <span th:text="${livro.editora}">Nome da Editora</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Informações de Empréstimo -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="text-success">📅 Condições de Empréstimo</h5>
+                                <div class="alert alert-info">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6><i class="bi bi-calendar-check"></i> Para Estudantes:</h6>
+                                            <p class="mb-2">
+                                                <strong>Prazo:</strong> <span th:text="${livro.prazoEmprestimoDias}">7</span> dias
+                                            </p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="bi bi-person-badge"></i> Para Professores:</h6>
+                                            <p class="mb-2">
+                                                <strong>Prazo:</strong> <span th:text="${livro.prazoEmprestimoDias * 3}">21</span> dias
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Informações de Multa -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="text-warning">⚠️ Informações sobre Multas</h5>
+                                <div class="alert alert-warning">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Valor da multa por dia:</strong>
+                                               R$ <span th:text="${#numbers.formatDecimal(livro.valorMultaDiaria, 1, 2)}">2,00</span>
+                                            </p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Acréscimo por atraso:</strong> 10% por dia</p>
+                                        </div>
+                                    </div>
+
+                                    <hr>
+
+                                    <h6 class="text-danger">
+                                        <i class="bi bi-exclamation-triangle"></i>
+                                        IMPORTANTE - Como funciona a multa:
+                                    </h6>
+                                    <ul class="mb-0">
+                                        <li>Após o vencimento, será cobrada multa diária</li>
+                                        <li>A cada dia de atraso, a multa aumenta 10% sobre o valor total acumulado</li>
+                                        <li><strong>Exemplo:</strong> Se a multa vencer no dia 10:
+                                            <ul>
+                                                <li>Dia 11: R$ <span th:text="${#numbers.formatDecimal(livro.valorMultaDiaria, 1, 2)}">2,00</span></li>
+                                                <li>Dia 12: R$ <span th:text="${#numbers.formatDecimal(livro.valorMultaDiaria * 1.1, 1, 2)}">2,20</span> (valor anterior + 10%)</li>
+                                                <li>Dia 13: R$ <span th:text="${#numbers.formatDecimal(livro.valorMultaDiaria * 1.21, 1, 2)}">2,42</span> (valor anterior + 10%)</li>
+                                                <li>E assim sucessivamente...</li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Disponibilidade -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="text-info">📊 Disponibilidade</h5>
+                                <div class="alert alert-light">
+                                    <div class="row text-center">
+                                        <div class="col-md-6">
+                                            <h6>Disponível Agora</h6>
+                                            <span th:if="${livro.quantidadeDisponivel > 0}"
+                                                  class="badge bg-success fs-6"
+                                                  th:text="${livro.quantidadeDisponivel} + ' unidades'">0 unidades</span>
+                                            <span th:unless="${livro.quantidadeDisponivel > 0}"
+                                                  class="badge bg-danger fs-6">Indisponível</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6>Total de Exemplares</h6>
+                                            <span class="badge bg-primary fs-6"
+                                                  th:text="${livro.quantidadeTotal} + ' unidades'">0 unidades</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botões de Ação -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <a href="/livros" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Voltar aos Livros
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

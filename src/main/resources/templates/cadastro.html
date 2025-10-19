@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝 Cadastro - Sistema Biblioteca UFU</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .cadastro-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem 0;
+        }
+
+        .cadastro-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tipo-usuario-card {
+            background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+            border: 2px solid #dee2e6;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tipo-usuario-card:hover {
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+        }
+
+        .tipo-usuario-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/home">
+                <i class="bi bi-book me-2"></i>📚 Biblioteca UFU
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="/login" class="btn btn-outline-light me-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>🔑 Login
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="cadastro-container">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-6">
+                    <div class="cadastro-card p-4">
+                        <div class="text-center mb-4">
+                            <h2 class="text-primary mb-3">
+                                <i class="bi bi-person-plus-fill me-2"></i>
+                                ✨ Criar Nova Conta
+                            </h2>
+                            <p class="text-muted">
+                                Junte-se à comunidade da Biblioteca UFU e tenha acesso ao nosso acervo!
+                            </p>
+                        </div>
+
+                        <!-- Mensagens de Feedback -->
+                        <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <span th:text="${erro}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>
+                            <span th:text="${sucesso}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <!-- Formulário de Cadastro -->
+                        <form th:action="@{/cadastro}" method="post" id="cadastroForm">
+                            <div class="mb-3">
+                                <label for="nome" class="form-label">
+                                    <i class="bi bi-person me-1"></i>👤 Nome Completo
+                                </label>
+                                <input type="text" class="form-control" id="nome" name="nome" required
+                                       placeholder="Digite seu nome completo" minlength="2" maxlength="100">
+                                <div class="form-text">Mínimo de 2 caracteres</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label">
+                                    <i class="bi bi-envelope me-1"></i>📧 Email
+                                </label>
+                                <input type="email" class="form-control" id="email" name="email" required
+                                       placeholder="seu.email@exemplo.com" pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$">
+                                <div class="form-text">Este será seu login no sistema</div>
+                            </div>
+
+                            <!-- Seleção de Tipo de Usuário -->
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    <i class="bi bi-people me-1"></i>👥 Tipo de Usuário
+                                </label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="tipo-usuario-card" onclick="selecionarTipo('ESTUDANTE', this)">
+                                            <div class="text-center">
+                                                <i class="bi bi-mortarboard-fill display-6 mb-2"></i>
+                                                <h5>🎓 Estudante</h5>
+                                                <small>
+                                                    • 15 dias de empréstimo<br>
+                                                    • Acesso ao acervo geral<br>
+                                                    • Renovação disponível
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="tipo-usuario-card" onclick="selecionarTipo('PROFESSOR', this)">
+                                            <div class="text-center">
+                                                <i class="bi bi-person-badge-fill display-6 mb-2"></i>
+                                                <h5>👨‍🏫 Professor</h5>
+                                                <small>
+                                                    • 45 dias de empréstimo<br>
+                                                    • Acesso privilegiado<br>
+                                                    • Sem limite de renovações
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="tipoUsuario" name="tipoUsuario" required>
+                                <div class="form-text text-danger" id="tipoError" style="display: none;">
+                                    Por favor, selecione um tipo de usuário
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="senha" class="form-label">
+                                    <i class="bi bi-lock me-1"></i>🔒 Senha
+                                </label>
+                                <input type="password" class="form-control" id="senha" name="senha" required
+                                       placeholder="Digite uma senha segura" minlength="6">
+                                <div class="form-text">Mínimo de 6 caracteres</div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="confirmarSenha" class="form-label">
+                                    <i class="bi bi-lock-fill me-1"></i>🔐 Confirmar Senha
+                                </label>
+                                <input type="password" class="form-control" id="confirmarSenha" name="confirmarSenha" required
+                                       placeholder="Digite novamente sua senha" minlength="6">
+                                <div class="form-text">Digite a mesma senha para confirmação</div>
+                            </div>
+
+                            <div class="d-grid mb-3">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-person-plus me-2"></i>✨ Criar Conta
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Links Adicionais -->
+                        <div class="text-center">
+                            <hr>
+                            <p class="text-muted mb-2">Já possui uma conta?</p>
+                            <a href="/login" class="btn btn-outline-primary">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>🔑 Fazer Login
+                            </a>
+                        </div>
+
+                        <!-- Informações sobre o Sistema -->
+                        <div class="mt-4 p-3 bg-light rounded">
+                            <h6 class="text-primary mb-2">
+                                <i class="bi bi-info-circle me-1"></i>ℹ️ Sobre o Sistema:
+                            </h6>
+                            <small class="text-muted">
+                                • 📚 Acesso a mais de 10.000 títulos<br>
+                                • 📅 Calendário integrado para acompanhar prazos<br>
+                                • 💰 Sistema de multas transparente<br>
+                                • 🔔 Notificações de vencimento
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let tipoSelecionado = null;
+
+        function selecionarTipo(tipo, elemento) {
+            // Remover seleção anterior
+            document.querySelectorAll('.tipo-usuario-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+
+            // Adicionar seleção atual
+            elemento.classList.add('selected');
+
+            // Definir valor no campo hidden
+            document.getElementById('tipoUsuario').value = tipo;
+            tipoSelecionado = tipo;
+
+            // Esconder erro se estava mostrando
+            document.getElementById('tipoError').style.display = 'none';
+        }
+
+        // Validação do formulário
+        document.getElementById('cadastroForm').addEventListener('submit', function(e) {
+            const senha = document.getElementById('senha').value;
+            const confirmarSenha = document.getElementById('confirmarSenha').value;
+            const tipoUsuario = document.getElementById('tipoUsuario').value;
+            const email = document.getElementById('email');
+
+            // Verificar se tipo foi selecionado
+            if (!tipoUsuario) {
+                e.preventDefault();
+                document.getElementById('tipoError').style.display = 'block';
+                return false;
+            }
+
+            // Verificar se senhas coincidem
+            if (senha !== confirmarSenha) {
+                e.preventDefault();
+                alert('❌ As senhas não coincidem! Por favor, verifique e tente novamente.');
+                return false;
+            }
+
+            // Verificar se email é válido
+            if (!email.checkValidity()) {
+                e.preventDefault();
+                alert('❌ Email inválido! Use um formato como usuario@dominio.com.');
+                return false;
+            }
+
+            // Mostrar loading
+            const submitBtn = document.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="spinner-border spinner-border-sm me-2"></i>Criando conta...';
+            submitBtn.disabled = true;
+        });
+
+        // Validação em tempo real das senhas
+        document.getElementById('confirmarSenha').addEventListener('input', function() {
+            const senha = document.getElementById('senha').value;
+            const confirmarSenha = this.value;
+
+            this.classList.toggle('is-invalid', confirmarSenha && senha !== confirmarSenha);
+        });
+    </script>
+</body>
+</html>

@@ -31,7 +31,14 @@ public abstract class Usuario {
     private String senha;
     
     @Enumerated(EnumType.STRING)
-    @Column(name = "TIPO_USUARIO", insertable = false, updatable = false)
+    @Column(name = "tipo_usuario", insertable = false, updatable = false)
     private TipoUsuario tipoUsuario;
 
+    // Construtor com parâmetros
+    public Usuario(String nome, String email, String senha, TipoUsuario tipoUsuario) {
+        this.nome = nome;
+        this.email = email;
+        this.senha = senha;
+        this.tipoUsuario = tipoUsuario;
+    }
 }

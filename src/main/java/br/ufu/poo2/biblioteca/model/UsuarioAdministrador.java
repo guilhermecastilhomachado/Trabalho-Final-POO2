@@ -7,4 +7,11 @@ import jakarta.persistence.Entity;
 @DiscriminatorValue("Administrador")
 public class UsuarioAdministrador extends Usuario {
 
+    public UsuarioAdministrador() {
+        super();
+    }
+
+    public UsuarioAdministrador(String nome, String email, String senha) {
+        super(nome, email, senha, TipoUsuario.Administrador);
+    }
 }

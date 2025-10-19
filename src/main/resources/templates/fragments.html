@@ -1,65 +1,320 @@
 <!DOCTYPE html>
-<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <title>Fragments</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 
 <body>
-
-    <nav class="navbar navbar-expand-lg bg-body-tertiary" th:fragment="navbar">
+    <!-- ✅ Navbar HORIZONTAL corrigida -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top" th:fragment="navbar">
         <div class="container-fluid">
-            <a class="navbar-brand" href="#">Biblioteca</a>
+            <a class="navbar-brand" th:href="@{/livros}" sec:authorize="isAuthenticated()">
+                <i class="bi bi-book me-2"></i>📚 Biblioteca UFU
+            </a>
+            <a class="navbar-brand" th:href="@{/home}" sec:authorize="!isAuthenticated()">
+                <i class="bi bi-book me-2"></i>📚 Biblioteca UFU
+            </a>
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
                 aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link" th:classappend="${servletPath == '/livros' ? 'active':''}"
-                            aria-current="page" th:href="@{/livros}">Livros</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:classappend="${servletPath == '/emprestimos' ? 'active':''}"
-                            aria-current="page" th:href="@{/emprestimos}">Empréstimos</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:classappend="${servletPath == '/multas' ? 'active':''}"
-                            aria-current="page" th:href="@{/multas}">Multas</a>
-                    </li>
 
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <!-- ✅ MENU HORIZONTAL corrigido -->
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0" sec:authorize="isAuthenticated()">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/livros}"
+                           th:classappend="${#request.requestURI == '/livros' ? 'active' : ''}">
+                            <i class="bi bi-book me-1"></i>📚 Livros
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/emprestimos}"
+                           th:classappend="${#request.requestURI == '/emprestimos' ? 'active' : ''}">
+                            <i class="bi bi-journal-check me-1"></i>📋 Empréstimos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/multas}"
+                           th:classappend="${#request.requestURI == '/multas' ? 'active' : ''}">
+                            <i class="bi bi-currency-dollar me-1"></i>💰 Multas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/sobre}"
+                           th:classappend="${#request.requestURI == '/sobre' ? 'active' : ''}">
+                            <i class="bi bi-info-circle me-1"></i>ℹ️ Sobre
+                        </a>
+                    </li>
                 </ul>
+
                 <ul class="navbar-nav mb-2 mb-lg-0">
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle text-white" href="#" id="navbarDropdown" role="button"
                             data-bs-toggle="dropdown" aria-expanded="false">
-                            <span sec:authentication="name">User</span>
+                            <i class="bi bi-person-circle me-1"></i>
+                            <span sec:authentication="principal.nome" th:if="${#authentication.principal.nome != null}">Usuário</span>
+                            <span th:unless="${#authentication.principal.nome != null}" sec:authentication="name">Usuário</span>
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                            <li sec:authorize="hasRole('ROLE_Administrador')"><a class="dropdown-item" href="#"
-                                    th:href="@{/usuarios}">Usuarios</a></li>
-                            <li>
+                            <li sec:authorize="hasRole('Administrador')">
+                                <a class="dropdown-item" th:href="@{/usuarios}">
+                                    <i class="bi bi-people me-2"></i>👥 Gerenciar Usuários
+                                </a>
+                            </li>
+                            <li sec:authorize="hasRole('Administrador')">
                                 <hr class="dropdown-divider">
                             </li>
                             <li>
                                 <form th:action="@{/logout}" method="post" style="display:inline;">
-                                    <button type="submit" class="dropdown-item">Logout</button>
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="bi bi-box-arrow-right me-2"></i>🚪 Logout
+                                    </button>
                                 </form>
                             </li>
                         </ul>
                     </li>
                 </ul>
-
-
             </div>
         </div>
     </nav>
-</body>
 
+    <!-- ✅ Calendário lateral elegante -->
+    <div th:fragment="calendario" class="col-md-3 p-0">
+        <div class="calendario-container">
+            <div class="calendario-widget">
+                <div class="calendario-header text-center">
+                    <h6 class="mb-0 text-primary">
+                        <i class="bi bi-calendar3 me-2"></i>
+                        📅 <strong>Calendário</strong>
+                    </h6>
+                </div>
+
+                <div class="calendario-content">
+                    <!-- Calendário principal -->
+                    <div id="calendario" class="mb-3"></div>
+
+                    <!-- Legenda -->
+                    <div class="legenda-container">
+                        <h6 class="mb-2 text-center"><i class="bi bi-info-circle me-1"></i> Legenda</h6>
+                        <div class="legenda-item">
+                            <span class="cor-emprestimo"></span>
+                            <small>📚 Empréstimo</small>
+                        </div>
+                        <div class="legenda-item">
+                            <span class="cor-vencimento"></span>
+                            <small>⚠️ A vencer</small>
+                        </div>
+                        <div class="legenda-item">
+                            <span class="cor-vencido"></span>
+                            <small>🚨 Vencido</small>
+                        </div>
+                        <div class="legenda-item">
+                            <span class="cor-hoje"></span>
+                            <small>📅 Hoje</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ CSS do calendário lateral -->
+    <style th:fragment="calendario-css">
+        body {
+            padding-top: 76px; /* Espaço para navbar fixa */
+        }
+
+        .main-content {
+            padding-top: 20px;
+        }
+
+        .calendario-container {
+            position: sticky;
+            top: 90px;
+            height: calc(100vh - 100px);
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .calendario-widget {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 20px;
+            border: 1px solid #e3f2fd;
+        }
+
+        .calendario-header {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e3f2fd;
+        }
+
+        .calendario-content {
+            text-align: center;
+        }
+
+        #calendario {
+            font-size: 0.85rem;
+        }
+
+        .fc-header-toolbar {
+            margin-bottom: 10px !important;
+        }
+
+        .fc-button {
+            font-size: 0.75rem !important;
+            padding: 4px 8px !important;
+        }
+
+        .fc-daygrid-day {
+            height: 30px !important;
+        }
+
+        .fc-col-header-cell {
+            padding: 5px 2px !important;
+        }
+
+        .fc-daygrid-day-number {
+            font-size: 0.8rem !important;
+            padding: 2px !important;
+        }
+
+        .legenda-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+        }
+
+        .legenda-item {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .legenda-item span {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        .cor-emprestimo {
+            background: #28a745;
+        }
+
+        .cor-vencimento {
+            background: #ffc107;
+        }
+
+        .cor-vencido {
+            background: #dc3545;
+        }
+
+        .cor-hoje {
+            background: #007bff;
+            border: 2px solid #0056b3;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .calendario-container {
+                position: relative;
+                height: auto;
+                padding: 10px;
+            }
+
+            .calendario-widget {
+                margin-bottom: 20px;
+            }
+        }
+
+        /* Estilos para filtros de categoria na página de livros */
+        .category-filters {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .category-filter {
+            padding: 8px 16px;
+            border: 2px solid #007bff;
+            border-radius: 20px;
+            background: white;
+            color: #007bff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .category-filter:hover, .category-filter.active {
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+        }
+
+        /* Ajustes para campo de busca */
+        .search-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+    </style>
+
+    <!-- ✅ Script do calendário -->
+    <script th:fragment="calendario-script">
+        document.addEventListener('DOMContentLoaded', function() {
+            const calendarEl = document.getElementById('calendario');
+
+            if (calendarEl) {
+                const calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    locale: 'pt-br',
+                    height: 280,
+                    headerToolbar: {
+                        left: 'prev',
+                        center: 'title',
+                        right: 'next'
+                    },
+                    dayMaxEvents: 2,
+                    events: function(fetchInfo, successCallback, failureCallback) {
+                        // Aqui você pode buscar eventos do servidor
+                        // Por enquanto, vamos simular alguns eventos
+                        const events = [
+                            {
+                                title: '📚 Empréstimo',
+                                start: new Date(),
+                                backgroundColor: '#28a745',
+                                borderColor: '#28a745'
+                            }
+                        ];
+                        successCallback(events);
+                    },
+                    eventDisplay: 'block',
+                    dayHeaderFormat: { weekday: 'narrow' },
+                    titleFormat: { year: 'numeric', month: 'short' }
+                });
+
+                calendar.render();
+            }
+        });
+    </script>
+</body>
 </html>
